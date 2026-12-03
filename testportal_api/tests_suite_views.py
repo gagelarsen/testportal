@@ -28,6 +28,7 @@ class DuplicateSuiteViewTests(APITestCase):
 
     def test_get_returns_405(self):
         """Line 22: non-POST method returns 405."""
+        self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.get(url)
 

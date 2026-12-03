@@ -4,6 +4,8 @@ from django.db import DatabaseError, IntegrityError, transaction
 from django.http import JsonResponse
 from django.core import serializers
 from rest_framework import generics
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestCategory, TestSubcategory, Suite, TestCase
 
@@ -15,14 +17,10 @@ class TestCaseDetail(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = TestCaseSerializer
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def upload_multiple_test_cases(request):
-    if request.method != "POST":
-        return JsonResponse({"error": "Only POST is supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to upload test cases."}, status=401)
-
-    json_text = request.POST.get('json', None)
+    json_text = request.data.get('json', None)
     if json_text is None:
         return JsonResponse({"error": "Missing required form field: json"}, status=400)
 
@@ -112,13 +110,9 @@ def upload_multiple_test_cases(request):
     return JsonResponse({"instances": instances}, status=201)
 
 
+@api_view(['POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def delete_test_case(request, pk):
-    if request.method not in ["POST", "DELETE"]:
-        return JsonResponse({"error": "Only POST and DELETE are supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to delete a test case."}, status=401)
-
     try:
         test_case = TestCase.objects.get(id=pk)
     except TestCase.DoesNotExist:

@@ -77,6 +77,7 @@ class DeleteResultsExtendedTests(APITestCase):
             result='pass', user=self.user, test_case=self.tc,
             result_date=date(2026, 3, 20), duration=1.0,
         )
+        self.client.login(username='del-ext-user', password='password123')
         url = self._delete_url()
         response = self.client.delete(url)
 
@@ -85,6 +86,7 @@ class DeleteResultsExtendedTests(APITestCase):
 
     def test_delete_database_error_returns_400(self):
         """Lines 36-37: DatabaseError during delete returns 400."""
+        self.client.login(username='del-ext-user', password='password123')
         url = self._delete_url()
         with patch('testportal_api.views.test_result_views.TestResult.objects.all') as mock_all:
             mock_all.return_value.filter.return_value.delete.side_effect = DatabaseError('db error')

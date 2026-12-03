@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from testportal.models import Suite, TestCase, TestCategory, TestSubcategory, TestResult
@@ -50,6 +51,7 @@ class TestResultViewFunctionTests(APITestCase):
         return xml_text.encode('utf-8')
 
     def test_delete_test_results_missing_suite_returns_404(self):
+        self.client.login(username='result-user', password='password123')
         url = reverse(
             'testportal_api:delete_test_results_for_date_and_suite',
             kwargs={'suite': 'MissingSuite', 'month': 3, 'day': 20, 'year': 2026},
@@ -60,6 +62,7 @@ class TestResultViewFunctionTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_delete_test_results_bad_date_returns_400(self):
+        self.client.login(username='result-user', password='password123')
         url = reverse(
             'testportal_api:delete_test_results_for_date_and_suite',
             kwargs={'suite': self.suite.name, 'month': 99, 'day': 20, 'year': 2026},
@@ -70,6 +73,7 @@ class TestResultViewFunctionTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_upload_test_results_non_post_returns_405(self):
+        self.client.login(username='result-user', password='password123')
         url = reverse('testportal_api:upload_test_results', kwargs={'pk': self.suite.id})
 
         response = self.client.get(url)
@@ -95,8 +99,9 @@ class TestResultViewFunctionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_upload_test_results_success_creates_result(self):
-        self.client.login(username='result-user', password='password123')
+    def test_upload_test_results_with_token_credits_token_owner(self):
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
         url = reverse('testportal_api:upload_test_results', kwargs={'pk': self.suite.id})
         good_file = SimpleUploadedFile('results.xml', self._build_results_xml(), content_type='text/xml')
 
@@ -106,7 +111,8 @@ class TestResultViewFunctionTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(TestResult.objects.filter(test_case=self.test_case).count(), 1)
+        result = TestResult.objects.get(test_case=self.test_case)
+        self.assertEqual(result.user, self.user)
 
     def test_upload_test_results_conflict_returns_409(self):
         TestResult.objects.create(
@@ -156,8 +162,9 @@ class TestResultViewFunctionTests(APITestCase):
 
         self.assertEqual(response.status_code, 418)
 
-    def test_copy_result_to_latest_copies_fields(self):
-        self.client.login(username='result-user', password='password123')
+    def test_copy_result_to_latest_copies_fields_with_token(self):
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
         source = TestResult.objects.create(
             result='fail',
             note='Copied note',

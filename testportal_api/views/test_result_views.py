@@ -4,6 +4,8 @@ import xml.etree.ElementTree as ET
 from django.http import JsonResponse
 from django.db import DatabaseError, IntegrityError
 
+import django_filters
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -12,9 +14,19 @@ from testportal.models import TestResult, TestCase, Suite
 from testportal_api.serializers import TestResultSerializer
 
 
+class TestResultFilter(django_filters.FilterSet):
+    suite = django_filters.CharFilter(field_name='test_case__suite__name')
+
+    class Meta:
+        model = TestResult
+        fields = ['test_case', 'result_date', 'suite']
+
+
 class TestResultList(generics.ListCreateAPIView):
     queryset = TestResult.objects.all()
     serializer_class = TestResultSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = TestResultFilter
 
 
 class TestResultDetail(generics.RetrieveUpdateDestroyAPIView):

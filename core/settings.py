@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'testportal',
     'rest_framework',
     'rest_framework.authtoken',
+    'django_filters',
     'corsheaders',
     'mathfilters',
     'django.contrib.admin',

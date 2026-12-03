@@ -1,5 +1,6 @@
 from django.db import DatabaseError, IntegrityError, transaction
 from django.http import JsonResponse
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +13,8 @@ from testportal_api.serializers import SuiteSerializer
 class SuiteList(generics.ListCreateAPIView):
     queryset = Suite.objects.all()
     serializer_class = SuiteSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['name']
 
 
 class SuiteDetail(generics.RetrieveUpdateDestroyAPIView):

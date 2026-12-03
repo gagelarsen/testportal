@@ -52,7 +52,7 @@ List a suite's results on a date:
 curl -s "{{BASE_URL}}/api/test-results/?suite=SMS-Dev&result_date=2026-12-03"
 ```
 
-Only `test_case`, `result_date` and `suite` filter results. Any other query parameter is ignored and returns every result, so check the parameter names before trusting a response.
+Only `test_case`, `result_date` and `suite` filter results, and only `name` filters suites. Any other query parameter, a filter sent twice, or a filter sent with an empty value gets 400 with a message naming it. Fix the request rather than dropping the filter.
 
 ## 4. Record a result
 

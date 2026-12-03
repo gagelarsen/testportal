@@ -117,10 +117,38 @@ class ListFilterTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([row['id'] for row in response.json()], [self.suite_a.id])
 
-    def test_browsable_api_renders_the_filtered_list(self):
-        response = self.client.get(reverse('testportal_api:test_result_list'), HTTP_ACCEPT='text/html')
+    def test_unknown_or_empty_filters_are_rejected_instead_of_returning_everything(self):
+        results_url = reverse('testportal_api:test_result_list')
+        suites_url = reverse('testportal_api:suite_list')
+        cases = [
+            (results_url, {'tset_case': '1'}, 'tset_case'),
+            (results_url, {'test_case': '', 'result_date': '2026-12-01'}, 'test_case'),
+            (results_url, {'suite': ' '}, 'suite'),
+            (results_url, {'test_case': ['1', '2']}, 'test_case'),
+            (suites_url, {'suite': self.suite_a.name}, 'suite'),
+        ]
+        for url, params, bad_param in cases:
+            with self.subTest(params=params):
+                response = self.client.get(url, params)
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertEqual(list(response.json()), [bad_param])
+
+    def test_format_override_is_not_treated_as_a_filter(self):
+        response = self.client.get(reverse('testportal_api:suite_list'), {'name': self.suite_a.name, 'format': 'json'})
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([row['id'] for row in response.json()], [self.suite_a.id])
+
+    def test_browsable_filter_form_with_blank_fields_still_filters(self):
+        response = self.client.get(
+            reverse('testportal_api:test_result_list'),
+            {'test_case': '', 'result_date': '', 'suite': self.suite_b.name},
+            HTTP_ACCEPT='text/html',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([row['test_case'] for row in response.data], [self.case_b.id])
 
 
 class CategoryWritePermissionMixin:

@@ -5,13 +5,13 @@ from django.http import JsonResponse
 from django.db import DatabaseError, IntegrityError
 
 import django_filters
-from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestResult, TestCase, Suite
+from testportal_api.filters import StrictFilterBackend
 from testportal_api.serializers import TestResultSerializer
 
 
@@ -26,7 +26,7 @@ class TestResultFilter(django_filters.FilterSet):
 class TestResultList(generics.ListCreateAPIView):
     queryset = TestResult.objects.all()
     serializer_class = TestResultSerializer
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [StrictFilterBackend]
     filterset_class = TestResultFilter
 
 

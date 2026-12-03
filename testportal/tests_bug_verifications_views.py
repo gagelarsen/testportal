@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
@@ -13,16 +13,30 @@ class BugVerificationViewTests(TestCase):
         cls.suite = Suite.objects.create(name='BugSuite', active=True)
         cls.product = Product.objects.create(name='ProdA', version='1.0')
         cls.subcategory = TestSubcategory.objects.create(subcategory='Regression')
+        # Dates are relative to today so the default 150-day window always
+        # includes the recent verification and excludes the old one.
+        fixed = date.today() - timedelta(days=10)
         cls.verification = BugVerification.objects.create(
             bug_id=1001,
             summary='Fix login crash',
             category=cls.subcategory,
-            fixed_date=date(2026, 3, 15),
-            reported_date=date(2026, 3, 10),
-            verified_date=date(2026, 3, 16),
+            fixed_date=fixed,
+            reported_date=fixed - timedelta(days=5),
+            verified_date=fixed + timedelta(days=1),
             test='gui',
         )
         cls.verification.products.add(cls.product)
+        old_fixed = date.today() - timedelta(days=200)
+        cls.old_verification = BugVerification.objects.create(
+            bug_id=900,
+            summary='Old window crash',
+            category=cls.subcategory,
+            fixed_date=old_fixed,
+            reported_date=old_fixed - timedelta(days=5),
+            verified_date=old_fixed + timedelta(days=1),
+            test='gui',
+        )
+        cls.old_verification.products.add(cls.product)
 
     def test_general_view_renders_and_shows_verification(self):
         url = reverse('testportal:bug_verifications_general_view')
@@ -31,6 +45,7 @@ class BugVerificationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Fix login crash')
+        self.assertNotContains(response, 'Old window crash')
 
     def test_general_view_invalid_dates_populates_errors(self):
         url = reverse('testportal:bug_verifications_general_view')

@@ -6,8 +6,6 @@ import nh3
 
 register = template.Library()
 
-# nh3's defaults drop scripts, event handlers and javascript: URLs. Keep the
-# class on <code> so fenced blocks keep their language-* hint.
 _ALLOWED_ATTRIBUTES = {tag: set(attrs) for tag, attrs in nh3.ALLOWED_ATTRIBUTES.items()}
 _ALLOWED_ATTRIBUTES.setdefault('code', set()).add('class')
 

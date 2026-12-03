@@ -1,7 +1,6 @@
 
 $(document).ready(function() {
 
-    
     // Open Modal for Result
     $(document).on('dblclick', '.test-result-dashboard-cell', function() {
         var result_id = this.dataset.resultId;

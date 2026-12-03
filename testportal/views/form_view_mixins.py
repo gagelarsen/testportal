@@ -19,7 +19,6 @@ class ReturnToReferrerMixin:
 
     def get_success_url(self):
         referrer = self.request.POST.get('referrer')
-        # The form template renders a missing referrer as the string 'None'.
         if referrer in (None, '', 'None'):
             return '/'
         allowed_hosts = {self.request.get_host(), *settings.ALLOWED_HOSTS}

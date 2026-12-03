@@ -933,7 +933,6 @@ hr { border-color: var(--tp-border); opacity: 1; margin: 20px 0; }
 .tp-auth-subtitle { font-size: 13px; color: var(--tp-text-muted); margin-bottom: 28px; }
 .tp-auth-card label { font-size: 13px; font-weight: 500; }
 
-/* Result tooltips are plain text; keep the line break between user and note. */
 .tooltip-inner {
     white-space: pre-line;
 }

@@ -72,8 +72,6 @@ class HelpViewTests(TestCase):
 
     @override_settings(PUBLIC_BASE_URL='https://testportal.example')
     def test_public_page_uses_the_configured_base_url(self):
-        # The request arrives over plain HTTP on the test host; the examples
-        # must still use the configured https address.
         response = self.client.get(reverse('testportal:help_view'))
 
         self.assertEqual(response.status_code, 200)

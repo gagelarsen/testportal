@@ -1,5 +1,4 @@
 $(document).ready(function() {
-    
     // Test Case Context Menu
     $(function() {
         $.contextMenu({

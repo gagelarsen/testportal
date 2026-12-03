@@ -10,8 +10,6 @@ from testportal.models import Suite
 @never_cache
 @login_required
 def api_token_view(request):
-    # The key is shown only in this page's body: never in a URL or a flash
-    # message, since message storage is a signed but readable cookie.
     if request.method == 'POST':
         with transaction.atomic():
             Token.objects.filter(user=request.user).delete()

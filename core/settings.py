@@ -217,7 +217,5 @@ LOGGING = {
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='', cast=Csv())
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 LOGIN_REDIRECT_URL = '/'
-# The site's public address, used in the instructions page's examples.
-# Production sets it to the https address the site is served at.
 PUBLIC_BASE_URL = config('PUBLIC_BASE_URL', default='http://localhost:8000').rstrip('/')
 LOGOUT_REDIRECT_URL = '/'

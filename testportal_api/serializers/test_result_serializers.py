@@ -4,8 +4,6 @@ from testportal.models import TestResult
 
 
 class TestResultSerializer(serializers.ModelSerializer):
-    # Optional so callers can omit it: a new result is credited to the caller,
-    # and an update that leaves it out keeps the existing user.
     user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), required=False)
 
     class Meta:

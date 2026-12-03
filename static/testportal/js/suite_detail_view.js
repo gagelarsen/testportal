@@ -1,6 +1,5 @@
 $(document).ready(function() {
 
-
     function setSelectedTagCheckboxes(tagIds) {
         var selected = new Set((tagIds || []).map(String));
         $('.test-case-tag-checkbox').each(function() {

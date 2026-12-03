@@ -221,3 +221,33 @@ class TestResultFormViewTest(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/')
+
+
+class SuccessUrlSafetyTest(TestCase):
+    """The shared success URL only follows referrers that point at this site."""
+
+    @classmethod
+    def setUpTestData(cls):
+        get_user_model().objects.create_user(username='redirect-user', password='password123')
+
+    def setUp(self):
+        self.client.login(username='redirect-user', password='password123')
+        self.url = reverse('testportal:product_create')
+
+    def _post_with_referrer(self, referrer, name):
+        return self.client.post(self.url, {'name': name, 'version': '1.0', 'referrer': referrer})
+
+    def test_offsite_referrer_goes_home(self):
+        response = self._post_with_referrer('https://evil.example/', 'RedirOffsite')
+
+        self.assertEqual(response['Location'], '/')
+
+    def test_absolute_referrer_on_this_host_is_followed(self):
+        response = self._post_with_referrer('http://testserver/suites/SMS-Dev/dashboard/', 'RedirSameHost')
+
+        self.assertEqual(response['Location'], 'http://testserver/suites/SMS-Dev/dashboard/')
+
+    def test_rendered_none_referrer_goes_home(self):
+        response = self._post_with_referrer('None', 'RedirNone')
+
+        self.assertEqual(response['Location'], '/')

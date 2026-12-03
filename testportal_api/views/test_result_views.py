@@ -7,7 +7,8 @@ from django.db import DatabaseError, IntegrityError
 import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestResult, TestCase, Suite
@@ -60,6 +61,7 @@ def delete_test_results_for_date_and_suite(request, suite, month, day, year):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@parser_classes([FormParser, MultiPartParser])
 def upload_test_results(request, pk):
     form_files = request.FILES
     result_date = request.data.get('upload-results-date', None)

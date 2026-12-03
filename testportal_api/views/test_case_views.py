@@ -4,7 +4,8 @@ from django.db import DatabaseError, IntegrityError, transaction
 from django.http import JsonResponse
 from django.core import serializers
 from rest_framework import generics
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestCategory, TestSubcategory, Suite, TestCase
@@ -19,6 +20,7 @@ class TestCaseDetail(generics.RetrieveUpdateDestroyAPIView):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@parser_classes([FormParser, MultiPartParser])
 def upload_multiple_test_cases(request):
     json_text = request.data.get('json', None)
     if json_text is None:

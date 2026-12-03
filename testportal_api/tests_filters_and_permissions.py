@@ -123,7 +123,12 @@ class ListFilterTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
-class CategoryWritePermissionTests(APITestCase):
+class CategoryWritePermissionMixin:
+    """Run against both the category and the subcategory detail endpoints."""
+
+    model = None
+    field = None
+    url_name = None
 
     @classmethod
     def setUpTestData(cls):
@@ -133,26 +138,38 @@ class CategoryWritePermissionTests(APITestCase):
         cls.manager.groups.add(Group.objects.get_or_create(name=CATEGORY_MANAGER_GROUP_NAME)[0])
 
     def setUp(self):
-        self.category = TestCategory.objects.create(category='Unreferenced Category')
-        self.url = reverse('testportal_api:test_category_detail', kwargs={'pk': self.category.id})
+        self.row = self.model.objects.create(**{self.field: 'Unreferenced Row'})
+        self.url = reverse(self.url_name, kwargs={'pk': self.row.id})
 
-    def test_anyone_can_read_a_category(self):
+    def test_anyone_can_read_it(self):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_non_manager_cannot_delete_a_category(self):
+    def test_non_manager_cannot_delete_it(self):
         self.client.force_authenticate(user=self.member)
 
         response = self.client.delete(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertTrue(TestCategory.objects.filter(id=self.category.id).exists())
+        self.assertTrue(self.model.objects.filter(id=self.row.id).exists())
 
-    def test_category_manager_can_delete_a_category(self):
+    def test_category_manager_can_delete_it(self):
         self.client.force_authenticate(user=self.manager)
 
         response = self.client.delete(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(TestCategory.objects.filter(id=self.category.id).exists())
+        self.assertFalse(self.model.objects.filter(id=self.row.id).exists())
+
+
+class CategoryWritePermissionTests(CategoryWritePermissionMixin, APITestCase):
+    model = TestCategory
+    field = 'category'
+    url_name = 'testportal_api:test_category_detail'
+
+
+class SubcategoryWritePermissionTests(CategoryWritePermissionMixin, APITestCase):
+    model = TestSubcategory
+    field = 'subcategory'
+    url_name = 'testportal_api:test_subcategory_detail'

@@ -38,3 +38,9 @@ class MarkdownFilterSanitizingTests(SimpleTestCase):
         self.assertIn('<strong>bold</strong>', html)
         self.assertIn('href="https://example.com/page"', html)
         self.assertIn('<code class="language-python">', html)
+
+    def test_code_keeps_only_language_classes(self):
+        html = markdown('<code class="position-fixed vw-100 vh-100">Log in again</code>')
+
+        self.assertNotIn('position-fixed', html)
+        self.assertIn('<code>Log in again</code>', html)

@@ -150,3 +150,16 @@ class FunctionEndpointAccessTests(APITestCase):
         accepted = csrf_client.post(self.delete_url, HTTP_X_CSRFTOKEN=csrf_client.cookies['csrftoken'].value)
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
         self.assertFalse(TestResult.objects.filter(id=self.result.id).exists())
+
+    def test_form_endpoints_reject_json_bodies_without_a_server_error(self):
+        self.client.login(username='func-user', password='password123')
+        urls = [
+            reverse('testportal_api:upload_test_cases'),
+            reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id}),
+            reverse('testportal_api:upload_test_results', kwargs={'pk': self.suite.id}),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.post(url, {'json': {'test_cases': []}, 'new_name': None}, format='json')
+
+                self.assertEqual(response.status_code, status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)

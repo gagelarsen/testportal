@@ -112,5 +112,6 @@ curl -s -X POST "{{BASE_URL}}/api/copy-result-to-latest/987/" \
 - **403 Forbidden:** your account isn't allowed to do this, such as changing categories. Ask a TestPortal admin.
 - **404 Not Found:** the id or name doesn't exist. Look it up again (section 3).
 - **405 Method Not Allowed:** wrong HTTP method, such as GET on an endpoint that only takes POST. Use the method shown above.
+- **415 Unsupported Media Type:** the endpoint takes form fields or a file, not a JSON body. Send the fields with `-F` as shown above.
 - **409 Conflict:** a results file upload would duplicate results that already exist for that date. Update those results instead, or ask the tester whether to delete that day's results first.
 - **418:** returned when copying a result to latest and the result is already the latest one. Nothing was changed.

@@ -125,9 +125,9 @@
                             {% with result=row.test_results|get_item:date %}
                             {% if result %}
                                 {% if result.bug_id %}
-                                <td data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true" data-bs-title="{{ result.user }}<br>{{ result.note }}" id="result-cell-id-{{ result.id }}" data-result-id="{{ result.id }}" data-result-date="{{ date.year }}-{{ date.month|stringformat:'02d' }}-{{ date.day|stringformat:'02d' }}" class="test-result-dashboard-cell bg-bug"><a class="bug-link" target="_blank" href="https://bugs.aquaveo.com/view.php?id={{ result.bug_id }}">BUG-{{ result.bug_id }}</a></td>
+                                <td data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ result.user }}&#10;{{ result.note }}" id="result-cell-id-{{ result.id }}" data-result-id="{{ result.id }}" data-result-date="{{ date.year }}-{{ date.month|stringformat:'02d' }}-{{ date.day|stringformat:'02d' }}" class="test-result-dashboard-cell bg-bug"><a class="bug-link" target="_blank" href="https://bugs.aquaveo.com/view.php?id={{ result.bug_id }}">BUG-{{ result.bug_id }}</a></td>
                                 {% else %}
-                                <td data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true" data-bs-title="{{ result.user }}<br>{{ result.note }}" id="result-cell-id-{{ result.id }}" data-result-id="{{ result.id }}" data-result-date="{{ date.year }}-{{ date.month|stringformat:'02d' }}-{{ date.day|stringformat:'02d' }}" class="test-result-dashboard-cell bg-{{ result.result }}">{{ result.result|format_result }}</td>
+                                <td data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="{{ result.user }}&#10;{{ result.note }}" id="result-cell-id-{{ result.id }}" data-result-id="{{ result.id }}" data-result-date="{{ date.year }}-{{ date.month|stringformat:'02d' }}-{{ date.day|stringformat:'02d' }}" class="test-result-dashboard-cell bg-{{ result.result }}">{{ result.result|format_result }}</td>
                                 {% endif %}
                             {% else %}
                                 <td class="no-result-dashboard-cell bg-skipped" data-result-date="{{ date.year }}-{{ date.month|stringformat:'02d' }}-{{ date.day|stringformat:'02d' }}">-</td>
@@ -292,20 +292,6 @@
     // Bootstrap tooltips initialized globally via layout.html
 
     {% if user.is_authenticated %}
-    function getCookie(name) {
-        var cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            var cookies = document.cookie.split(';');
-            for (var index = 0; index < cookies.length; index++) {
-                var cookie = cookies[index].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
 
     function setSelectedTagCheckboxes(tagIds) {
         var selected = new Set((tagIds || []).map(String));
@@ -329,7 +315,7 @@
         $.ajax({
             url: '/api/test-cases/' + testCaseId + '/',
             type: 'GET',
-            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function(response) {
                 $('#test-case-id').val(response.id);
@@ -374,18 +360,14 @@
             data: JSON.stringify(payload),
             contentType: 'application/json',
             processData: false,
-            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function() {
                 $('#update-test-case-modal').modal('hide');
                 location.reload();
             },
             error: function(error) {
-                var message = 'Unable to update test case.';
-                if (error.responseJSON) {
-                    message = JSON.stringify(error.responseJSON);
-                }
-                $('#update-error').text(message).show();
+                $('#update-error').text(tpApi.errorMessage(error, 'Unable to update the test case.')).show();
             }
         });
     });

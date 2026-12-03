@@ -1,23 +1,6 @@
 
 $(document).ready(function() {
 
-    // CSRF TOKEN STUFF
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                // Does this cookie string begin with the name we want?
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-    const csrftoken = getCookie('csrftoken');
     
     // Open Modal for Result
     $(document).on('dblclick', '.test-result-dashboard-cell', function() {
@@ -42,7 +25,7 @@ $(document).ready(function() {
             url: '/api/test-results/' + result_id + '/',
             type: "GET",
             data: {},
-            headers:{"X-CSRFToken": csrftoken},
+            headers: tpApi.csrfHeaders(),
             dataType:'json',
             success: function (response) {
                 var current_user = $('#dashboard-table').data('current-user-id');
@@ -100,7 +83,7 @@ $(document).ready(function() {
                 'test_case': test_case_id,
                 'bug_id': bug_id
             },
-            headers:{"X-CSRFToken": csrftoken},
+            headers: tpApi.csrfHeaders(),
             dataType:'json',
             success: function (response) {
                 var form_result_id = $('#test-result-id').val();
@@ -135,8 +118,7 @@ $(document).ready(function() {
                 }
             },
             error: function(error){
-                show_dashboard_toast('Save Failed', 'Unable to update result. Please try again.');
-                console.log("Something went wrong", error);
+                show_dashboard_toast('Save Failed', tpApi.errorMessage(error, 'Unable to save the result.'));
             }
         });
     });
@@ -146,7 +128,7 @@ $(document).ready(function() {
         var suiteId = $('#upload-result-button').data('suite-id');
 
         if ($('#result-file-to-upload').val() == "") {
-            $('#upload-error').html('Please select a file...');
+            $('#upload-error').text('Please select a file...');
             $('#upload-error').show();
             return;
         }
@@ -155,14 +137,12 @@ $(document).ready(function() {
             url: '/api/upload/test-results/' + suiteId,
             type: "POST",
             data: formData,
-            headers:{
-                "X-CSRFToken": csrftoken,
-            },
+            headers: tpApi.csrfHeaders(),
             cache: false,
             contentType: false,
             processData: false,
             success: function (response) {
-                $('#upload-error').html('');
+                $('#upload-error').text('');
                 $('#test-case-json-to-upload').val('');
                 $('#upload-error').hide();
 
@@ -178,9 +158,8 @@ $(document).ready(function() {
                 location.reload();
             },
             error: function(error){
-                $('#upload-error').html(error.responseJSON.error);
+                $('#upload-error').text(tpApi.errorMessage(error, 'Unable to upload results.'));
                 $('#upload-error').show();
-                console.log("Something went wrong", error);
             }
         });
     });
@@ -197,22 +176,19 @@ $(document).ready(function() {
                         $.ajax({
                             url: '/api/delete/test-results/' + suite + '/' + date,
                             type: "POST",
-                            headers:{
-                                "X-CSRFToken": csrftoken,
-                            },
+                            headers: tpApi.csrfHeaders(),
                             cache: false,
                             contentType: false,
                             processData: false,
                             success: function (response) {
-                                alert('Succesfully deleted results for ' + suite + '(' + date + ')');
+                                alert('Successfully deleted results for ' + suite + ' (' + date + ')');
+                                location.reload();
                             },
                             error: function(error){
-                                alert('An error occured while trying to delete results...');
-                                console.log("Something went wrong", error);
+                                tpApi.showAlert(error, 'Unable to delete results.');
                             }
                         });
                     }
-                    location.reload();
                 }
             },
             items: {
@@ -234,19 +210,16 @@ $(document).ready(function() {
                         $.ajax({
                             url: `/api/delete/test-cases/${case_id}`,
                             type: "POST",
-                            headers:{
-                                "X-CSRFToken": csrftoken,
-                            },
+                            headers: tpApi.csrfHeaders(),
                             cache: false,
                             contentType: false,
                             processData: false,
                             success: function (response) {
-                                alert(`Succesfully deleted test case - ${case_name}`);
+                                alert(`Successfully deleted test case - ${case_name}`);
                                 table_row.remove();
                             },
                             error: function(error){
-                                alert('An error occured while trying to delete results...');
-                                console.log("Something went wrong", error);
+                                tpApi.showAlert(error, 'Unable to delete the test case.');
                             }
                         });
                     }
@@ -291,9 +264,7 @@ $(document).ready(function() {
                                 $.ajax({
                                     url: `/api/copy-result-to-latest/${result_id}`,
                                     type: "POST",
-                                    headers:{
-                                        "X-CSRFToken": csrftoken,
-                                    },
+                                    headers: tpApi.csrfHeaders(),
                                     cache: false,
                                     contentType: false,
                                     processData: false,
@@ -308,8 +279,7 @@ $(document).ready(function() {
                                         );
                                     },
                                     error: function(error){
-                                        alert(error.statusText);
-                                        console.log("Something went wrong", error);
+                                        tpApi.showAlert(error, 'Unable to copy the result.');
                                     }
                                 });
                             }
@@ -329,9 +299,7 @@ $(document).ready(function() {
                                     'note': rerun_note,
                                     'bug_id': '',
                                 },
-                                headers:{
-                                    "X-CSRFToken": csrftoken,
-                                },
+                                headers: tpApi.csrfHeaders(),
                                 dataType:'json',
                                 success: function (response) {
                                     update_result_cell(
@@ -345,8 +313,7 @@ $(document).ready(function() {
                                     show_dashboard_toast('Marked as Passed on Rerun', 'Result updated to False Negative.');
                                 },
                                 error: function(error){
-                                    alert('Unable to mark as passed on rerun.');
-                                    console.log("Something went wrong", error);
+                                    tpApi.showAlert(error, 'Unable to mark as passed on rerun.');
                                 }
                             });
                         }
@@ -424,13 +391,24 @@ function show_dashboard_toast(title, message) {
     toast.role = 'status';
     toast.ariaLive = 'polite';
     toast.ariaAtomic = 'true';
-    toast.innerHTML = `
-        <div class="toast-header">
-            <strong class="me-auto">${title}</strong>
-            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
-        </div>
-        <div class="toast-body">${message}</div>
-    `;
+    // Built from nodes so the title and message are always shown as text.
+    var header = document.createElement('div');
+    header.className = 'toast-header';
+    var heading = document.createElement('strong');
+    heading.className = 'me-auto';
+    heading.textContent = title;
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-close';
+    close.setAttribute('data-bs-dismiss', 'toast');
+    close.setAttribute('aria-label', 'Close');
+    header.appendChild(heading);
+    header.appendChild(close);
+    var body = document.createElement('div');
+    body.className = 'toast-body';
+    body.textContent = message;
+    toast.appendChild(header);
+    toast.appendChild(body);
 
     container.appendChild(toast);
     var toastInstance = bootstrap.Toast.getOrCreateInstance(toast, { delay: 2200 });
@@ -460,19 +438,25 @@ function update_result_cell(result_id, result_status, result_status_text,
         tooltip_instance.dispose();
     }
 
-    $(result_cell_id).html('');
+    $(result_cell_id).empty();
+    // Plain-text tooltip; the line break is rendered by white-space: pre-line.
     $(result_cell_id)
         .attr('data-bs-toggle', 'tooltip')
         .attr('data-bs-placement', 'bottom')
-        .attr('data-bs-html', 'true')
-        .attr('data-bs-title', `${result_user}<br>${result_note || ''}`);
+        .removeAttr('data-bs-html')
+        .attr('data-bs-title', result_user + '\n' + (result_note || ''));
     
     var normalized_bug_id = result_bug_id || '';
 
     if (normalized_bug_id !== '') {
         $(result_cell_id).addClass('bg-bug');
-        var bug_url = `https://bugs.aquaveo.com/view.php?id=${normalized_bug_id}`;
-        $(result_cell_id).html(`<a class="bug-link" target="_blank" href="${bug_url}">BUG-${normalized_bug_id}</a>`);
+        var bug_link = $('<a>', {
+            'class': 'bug-link',
+            target: '_blank',
+            rel: 'noopener',
+            href: 'https://bugs.aquaveo.com/view.php?id=' + encodeURIComponent(normalized_bug_id),
+        }).text('BUG-' + normalized_bug_id);
+        $(result_cell_id).append(bug_link);
     } else {
         $(result_cell_id).addClass('bg-' + result_status);
         $(result_cell_id).text(result_status_text);

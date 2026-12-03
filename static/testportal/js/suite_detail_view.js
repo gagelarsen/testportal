@@ -1,22 +1,5 @@
 $(document).ready(function() {
 
-    // CSRF TOKEN STUFF
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                // Does this cookie string begin with the name we want?
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-    const csrftoken = getCookie('csrftoken');
 
     function setSelectedTagCheckboxes(tagIds) {
         var selected = new Set((tagIds || []).map(String));
@@ -45,7 +28,7 @@ $(document).ready(function() {
         $.ajax({
             url: '/api/test-cases/' + caseId + '/',
             type: 'GET',
-            headers: { 'X-CSRFToken': csrftoken },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function(response) {
                 $('#test-case-id').val(response.id);
@@ -97,18 +80,14 @@ $(document).ready(function() {
             data: JSON.stringify(payload),
             contentType: 'application/json',
             processData: false,
-            headers: { 'X-CSRFToken': csrftoken },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function() {
                 $('#update-test-case-modal').modal('hide');
                 location.reload();
             },
             error: function(error) {
-                var message = 'Unable to update test case.';
-                if (error.responseJSON) {
-                    message = JSON.stringify(error.responseJSON);
-                }
-                $('#update-error').text(message).show();
+                $('#update-error').text(tpApi.errorMessage(error, 'Unable to update the test case.')).show();
             }
         });
     });
@@ -126,19 +105,16 @@ $(document).ready(function() {
                         $.ajax({
                             url: `/api/delete/test-cases/${case_id}`,
                             type: "POST",
-                            headers:{
-                                "X-CSRFToken": csrftoken,
-                            },
+                            headers: tpApi.csrfHeaders(),
                             cache: false,
                             contentType: false,
                             processData: false,
                             success: function (response) {
-                                alert(`Succesfully deleted test case - ${case_name}`);
+                                alert(`Successfully deleted test case - ${case_name}`);
                                 table_row.remove();
                             },
                             error: function(error){
-                                alert('An error occured while trying to delete results...');
-                                console.log("Something went wrong", error);
+                                tpApi.showAlert(error, 'Unable to delete the test case.');
                             }
                         });
                     }

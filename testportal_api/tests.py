@@ -34,7 +34,8 @@ class SuiteTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_create_suite(self):
+    def test_create_suite_with_session_login(self):
+        self.client.login(username='api-user', password='password123')
         data = {'name': 'Suite2', 'active': True}
         url = reverse('testportal_api:suite_list')
         response = self.client.post(url, data, format='json')

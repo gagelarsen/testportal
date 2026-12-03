@@ -21,6 +21,8 @@ services:
       DB_USER: ${DB_USER:-testportal}
       DB_PASSWORD: ${DB_PASSWORD:-testportal}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-env}
+      DEBUG: ${DEBUG:-false}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-testportal}

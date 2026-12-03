@@ -6,3 +6,5 @@ from .test_plan_detail_view import test_plan_detail_view  # NOQA: F401
 from .test_plan_list_view import test_plan_list_view  # NOQA: F401
 from .test_case_detail_view import test_case_detail_view  # NOQA: F401
 from .category_management_view import category_management_view  # NOQA: F401
+from .api_token_view import api_token_view  # NOQA: F401
+from .help_view import help_view  # NOQA: F401

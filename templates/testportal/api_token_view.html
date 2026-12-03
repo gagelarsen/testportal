@@ -1,0 +1,36 @@
+{% extends "core/layout.html" %}
+
+{% block content %}
+<section class="mb-4">
+    <div class="mb-4">
+        <h1 class="mb-1">API token</h1>
+        <p class="text-secondary mb-0">
+            Scripts and Claude sessions use this key to record results as you.
+            See <a href="{% url 'testportal:help_view' %}">how to record results with Claude</a>.
+        </p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {% if token %}
+            <label for="tp-api-token" class="form-label">Your key</label>
+            <input id="tp-api-token" type="text" class="form-control font-monospace mb-3" value="{{ token.key }}" readonly>
+            <p class="text-secondary small">
+                Keep it in an environment variable. Never paste it into a chat, a commit or a shared document.
+                Regenerating it makes the current key stop working at once.
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger">Regenerate token</button>
+            </form>
+            {% else %}
+            <p>You don't have an API token yet.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Create token</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

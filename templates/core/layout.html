@@ -59,6 +59,7 @@
     <div class="tp-sidebar-footer">
         {% if user.is_authenticated %}
         <div class="tp-user-pill"><i class="bi bi-person-circle"></i> <span class="tp-user-text">{{ user.username }}</span></div>
+        <a href="{% url 'testportal:api_token_view' %}" class="tp-nav-link"><i class="bi bi-key"></i> <span class="tp-nav-text">API token</span></a>
         <form method="post" action="{% url 'logout' %}" class="tp-logout-form">
             {% csrf_token %}
             <button type="submit" class="tp-nav-link tp-logout tp-logout-button">

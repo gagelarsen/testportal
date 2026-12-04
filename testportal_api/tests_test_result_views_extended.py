@@ -72,11 +72,12 @@ class DeleteResultsExtendedTests(APITestCase):
         )
 
     def test_delete_success_returns_201(self):
-        """Lines 34-40: successful delete returns 201."""
+        """Successful delete returns 201."""
         TestResult.objects.create(
             result='pass', user=self.user, test_case=self.tc,
             result_date=date(2026, 3, 20), duration=1.0,
         )
+        self.client.login(username='del-ext-user', password='password123')
         url = self._delete_url()
         response = self.client.delete(url)
 
@@ -84,7 +85,8 @@ class DeleteResultsExtendedTests(APITestCase):
         self.assertEqual(TestResult.objects.filter(test_case=self.tc, result_date=date(2026, 3, 20)).count(), 0)
 
     def test_delete_database_error_returns_400(self):
-        """Lines 36-37: DatabaseError during delete returns 400."""
+        """DatabaseError during delete returns 400."""
+        self.client.login(username='del-ext-user', password='password123')
         url = self._delete_url()
         with patch('testportal_api.views.test_result_views.TestResult.objects.all') as mock_all:
             mock_all.return_value.filter.return_value.delete.side_effect = DatabaseError('db error')
@@ -121,14 +123,14 @@ class UploadResultsExtendedTests(APITestCase):
         return SimpleUploadedFile('results.xml', xml, content_type='text/xml')
 
     def test_no_file_returns_400(self):
-        """Line 56: no file uploaded → 400."""
+        """No file uploaded → 400."""
         self.client.login(username='upload-ext-user', password='password123')
         response = self.client.post(self._upload_url(), {'upload-results-date': '2026-03-20'})
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_multiple_files_returns_400(self):
-        """Line 58: more than one file → 400."""
+        """More than one file → 400."""
         self.client.login(username='upload-ext-user', password='password123')
         file1 = SimpleUploadedFile('a.xml', b'<x/>', content_type='text/xml')
         file2 = SimpleUploadedFile('b.xml', b'<y/>', content_type='text/xml')
@@ -141,7 +143,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_missing_date_returns_400(self):
-        """Line 61: no upload-results-date → 400."""
+        """No upload-results-date → 400."""
         self.client.login(username='upload-ext-user', password='password123')
         response = self.client.post(self._upload_url(), {
             'results_file': SimpleUploadedFile('r.xml', b'<x/>', content_type='text/xml'),
@@ -150,7 +152,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_invalid_date_format_returns_400(self):
-        """Lines 65-66: badly formatted date string → 400."""
+        """Badly formatted date string → 400."""
         self.client.login(username='upload-ext-user', password='password123')
         response = self.client.post(self._upload_url(), {
             'upload-results-date': '20/03/2026',
@@ -160,7 +162,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_suite_not_found_returns_404(self):
-        """Lines 86-87: all-zeros pk, suite doesn't exist → 404."""
+        """All-zeros pk, suite doesn't exist → 404."""
         self.client.login(username='upload-ext-user', password='password123')
         response = self.client.post(self._upload_url(pk=999999), {
             'upload-results-date': '2026-03-20',
@@ -170,7 +172,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_blank_test_case_name_in_xml_is_skipped(self):
-        """Line 99: test case with no name is skipped; response is still 201."""
+        """Test case with no name is skipped; response is still 201."""
         self.client.login(username='upload-ext-user', password='password123')
         # XML has one case with no name Prp → name will be None → skipped
         xml = _xml(_tests_node('<Node><Prp name="status" value="0" /></Node>'))
@@ -182,7 +184,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_unknown_test_case_goes_to_missing_cases(self):
-        """Lines 103-104: test case name not in suite → added to missing_cases."""
+        """Test case name not in suite → added to missing_cases."""
         self.client.login(username='upload-ext-user', password='password123')
         xml = _xml(_tests_node(_case_node(name='Unknown Case That Does Not Exist')))
         response = self.client.post(self._upload_url(), {
@@ -220,7 +222,7 @@ class UploadResultsExtendedTests(APITestCase):
         self.assertFalse(TestResult.objects.filter(test_case=deprecated_case).exists())
 
     def test_bulk_create_database_error_returns_400(self):
-        """Lines 122-123: DatabaseError during bulk_create → 400."""
+        """DatabaseError during bulk_create → 400."""
         self.client.login(username='upload-ext-user', password='password123')
         with patch('testportal_api.views.test_result_views.TestResult.objects.bulk_create',
                    side_effect=DatabaseError('db error')):
@@ -257,7 +259,7 @@ class ParseTestCaseInfoBranchTests(APITestCase):
         return reverse('testportal_api:upload_test_results', kwargs={'pk': self.suite.id})
 
     def test_non_prp_child_in_test_case_node_is_skipped(self):
-        """Line 138: non-Prp child tag inside a test case node is skipped."""
+        """Non-Prp child tag inside a test case node is skipped."""
         self.client.login(username='parse-tc-user', password='password123')
         # Include an <OtherTag> sibling alongside Prp elements
         extra = '<OtherTag name="ignored" value="x" />'
@@ -270,7 +272,7 @@ class ParseTestCaseInfoBranchTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_invalid_duration_value_is_set_to_none(self):
-        """Lines 146-147: non-numeric duration Prp → prp_value becomes None → result saved."""
+        """Non-numeric duration Prp → prp_value becomes None → result saved."""
         self.client.login(username='parse-tc-user', password='password123')
         xml = _xml(_tests_node(_case_node(name='ParseTC', duration='not-a-float')))
         response = self.client.post(self._upload_url(), {
@@ -316,7 +318,7 @@ class ParseResultFileBranchTests(APITestCase):
         })
 
     def test_project_prp_with_valid_incompletedtests_and_duration(self):
-        """Lines 168, 175-177, 180-183, 187: valid project-level Prp elements are parsed."""
+        """Valid project-level Prp elements are parsed."""
         xml = _xml(
             _tests_node(_case_node(name='ParseRFTC')) +
             '<Prp name="incompletedtests" value="2" />' +
@@ -326,7 +328,7 @@ class ParseResultFileBranchTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_project_prp_with_none_name_or_value_is_skipped(self):
-        """Lines 172-173: Prp with no name attribute continues without error."""
+        """Prp with no name attribute continues without error."""
         xml = _xml(
             _tests_node(_case_node(name='ParseRFTC')) +
             '<Prp />' +                              # no name, no value
@@ -336,7 +338,7 @@ class ParseResultFileBranchTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_project_prp_incompletedtests_bad_int_continues(self):
-        """Lines 178-179: non-integer value for incompletedtests continues without error."""
+        """Non-integer value for incompletedtests continues without error."""
         xml = _xml(
             _tests_node(_case_node(name='ParseRFTC')) +
             '<Prp name="incompletedtests" value="not-an-integer" />'
@@ -345,7 +347,7 @@ class ParseResultFileBranchTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_project_prp_duration_bad_float_continues(self):
-        """Lines 184-185: non-float value for project-level duration continues without error."""
+        """Non-float value for project-level duration continues without error."""
         xml = _xml(
             _tests_node(_case_node(name='ParseRFTC')) +
             '<Prp name="duration" value="not-a-float" />'
@@ -354,7 +356,7 @@ class ParseResultFileBranchTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_no_tests_node_in_xml_returns_empty_test_cases(self):
-        """Line 190: XML with no 'tests' Node → test_cases defaults to []."""
+        """XML with no 'tests' Node → test_cases defaults to []."""
         xml = _xml('<Prp name="incompletedtests" value="0" />')
         response = self._post_xml(xml)
         # No test cases parsed, nothing to bulk_create → 201 with empty results
@@ -385,7 +387,7 @@ class CopyResultExtendedTests(APITestCase):
         )
 
     def test_copy_result_nonexistent_id_returns_404(self):
-        """Lines 201-202: result_id not in DB → 404."""
+        """result_id not in DB → 404."""
         self.client.login(username='copy-ext-user', password='password123')
         url = reverse('testportal_api:copy_result_to_latest', kwargs={'result_id': 999999})
 
@@ -394,7 +396,7 @@ class CopyResultExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_copy_result_latest_is_none_returns_404(self):
-        """Line 209: When results queryset is empty (mocked), latest_result is None → 404."""
+        """When results queryset is empty (mocked), latest_result is None → 404."""
         self.client.login(username='copy-ext-user', password='password123')
         source = TestResult.objects.create(
             result='pass', user=self.user, test_case=self.tc,
@@ -411,7 +413,7 @@ class CopyResultExtendedTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_copy_result_database_error_on_save_returns_400(self):
-        """Lines 225-226: DatabaseError during save → 400."""
+        """DatabaseError during save → 400."""
         self.client.login(username='copy-ext-user', password='password123')
         source = TestResult.objects.create(
             result='fail', user=self.user, test_case=self.tc,

@@ -192,20 +192,6 @@ var config = {
 Plotly.newPlot('test-timing-plot', data, layout, config);
 
 {% if user.is_authenticated %}
-function getCookie(name) {
-    var cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        var cookies = document.cookie.split(';');
-        for (var index = 0; index < cookies.length; index++) {
-            var cookie = cookies[index].trim();
-            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
 
 window.openTestCaseModal = function(testCaseId) {
     $('#update-error').hide().text('');
@@ -216,7 +202,7 @@ window.openTestCaseModal = function(testCaseId) {
     $.ajax({
         url: '/api/test-cases/' + testCaseId + '/',
         type: 'GET',
-        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        headers: tpApi.csrfHeaders(),
         dataType: 'json',
         success: function(response) {
             $('#test-case-id').val(response.id);
@@ -265,18 +251,14 @@ $('#update-test-case-modal-accept').off('click.testCaseDetail').on('click.testCa
         data: JSON.stringify(payload),
         contentType: 'application/json',
         processData: false,
-        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        headers: tpApi.csrfHeaders(),
         dataType: 'json',
         success: function() {
             $('#update-test-case-modal').modal('hide');
             location.reload();
         },
         error: function(error) {
-            var message = 'Unable to update test case.';
-            if (error.responseJSON) {
-                message = JSON.stringify(error.responseJSON);
-            }
-            $('#update-error').text(message).show();
+            $('#update-error').text(tpApi.errorMessage(error, 'Unable to update the test case.')).show();
         }
     });
 });

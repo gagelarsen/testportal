@@ -11,7 +11,7 @@
                type="{{ field.field.widget.input_type }}"
                name="{{ field.html_name }}"
                id="{{ field.id_for_label }}"
-               {% if field.value %}value="{{ field.value }}"{% endif %}
+               {% if field.value and field.field.widget.input_type != 'password' %}value="{{ field.value }}"{% endif %}
                autocomplete="{{ field.html_name }}">
         {% if field.errors %}
         <div class="text-danger mt-1 small">{{ field.errors|join:", " }}</div>

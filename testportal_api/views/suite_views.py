@@ -1,15 +1,21 @@
 from django.db import DatabaseError, IntegrityError, transaction
 from django.http import JsonResponse
 from rest_framework import generics
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import Suite, TestCase
 
+from testportal_api.filters import StrictFilterBackend
 from testportal_api.serializers import SuiteSerializer
 
 
 class SuiteList(generics.ListCreateAPIView):
     queryset = Suite.objects.all()
     serializer_class = SuiteSerializer
+    filter_backends = [StrictFilterBackend]
+    filterset_fields = ['name']
 
 
 class SuiteDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -17,14 +23,11 @@ class SuiteDetail(generics.RetrieveUpdateDestroyAPIView):
    serializer_class = SuiteSerializer
 
    
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@parser_classes([FormParser, MultiPartParser])
 def duplicate_suite(request, suite_id):
-    if request.method != "POST":
-        return JsonResponse({"error": "Only POST is supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to duplicate a suite."}, status=401)
-
-    new_name = request.POST.get('new_name', '')
+    new_name = request.data.get('new_name', '')
     new_name = new_name.strip()
     if not new_name:
         return JsonResponse({"error": "No name specified for duplicated suite."}, status=400)

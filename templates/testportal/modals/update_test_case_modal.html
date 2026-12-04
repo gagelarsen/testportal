@@ -150,9 +150,13 @@
       tabPrev.classList.remove('active');
     });
     tabPrev.addEventListener('click', function() {
-      preview.innerHTML = (typeof marked !== 'undefined')
-        ? marked.parse(textarea.value || '')
-        : '<pre>' + (textarea.value || '') + '</pre>';
+      // Rendered markdown is sanitized before it reaches the page; without
+      // the libraries, show the raw text instead of guessing at HTML.
+      if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
+        preview.innerHTML = DOMPurify.sanitize(marked.parse(textarea.value || ''));
+      } else {
+        preview.textContent = textarea.value || '';
+      }
       textarea.style.display = 'none';
       preview.style.display  = '';
       tabEdit.classList.remove('active');

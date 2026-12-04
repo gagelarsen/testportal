@@ -1,20 +1,5 @@
 
 $(document).ready(function() {
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-    const csrftoken = getCookie('csrftoken');
 
     function setSelectedProductCheckboxes(productIds) {
         var selected = new Set((productIds || []).map(String));
@@ -105,7 +90,7 @@ $(document).ready(function() {
         $.ajax({
             url: '/api/bug-verifications/' + verificationId + '/',
             type: 'GET',
-            headers: { 'X-CSRFToken': csrftoken },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function(response) {
                 populateBugVerificationModal(response);
@@ -144,18 +129,14 @@ $(document).ready(function() {
             data: JSON.stringify(payload),
             contentType: 'application/json',
             processData: false,
-            headers: { 'X-CSRFToken': csrftoken },
+            headers: tpApi.csrfHeaders(),
             dataType: 'json',
             success: function() {
                 $('#bug-verification-modal').modal('hide');
                 location.reload();
             },
             error: function(error) {
-                let message = 'Unable to save bug verification.';
-                if (error.responseJSON) {
-                    message = JSON.stringify(error.responseJSON);
-                }
-                showBugVerificationError(message);
+                showBugVerificationError(tpApi.errorMessage(error, 'Unable to save the bug verification.'));
             }
         });
     });

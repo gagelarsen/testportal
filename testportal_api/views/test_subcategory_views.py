@@ -1,15 +1,9 @@
-from rest_framework import generics
-
 from testportal.models import TestSubcategory
 
 from testportal_api.serializers import TestSubcategorySerializer
+from testportal_api.views.test_category_views import ManagedCategoryDetail
 
 
-class TestSubcategoryList(generics.RetrieveUpdateDestroyAPIView):
+class TestSubcategoryDetail(ManagedCategoryDetail):
     queryset = TestSubcategory.objects.all()
     serializer_class = TestSubcategorySerializer
-
-
-class TestSubcategoryDetail(generics.RetrieveDestroyAPIView):
-   queryset = TestSubcategory.objects.all()
-   serializer_class = TestSubcategorySerializer

@@ -3,6 +3,7 @@ import json
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from testportal.models import Suite, TestCase, TestCategory, TestSubcategory
@@ -34,7 +35,8 @@ class SuiteTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_create_suite(self):
+    def test_create_suite_with_session_login(self):
+        self.client.login(username='api-user', password='password123')
         data = {'name': 'Suite2', 'active': True}
         url = reverse('testportal_api:suite_list')
         response = self.client.post(url, data, format='json')
@@ -47,8 +49,9 @@ class SuiteTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_duplicate_suite_copies_test_cases_when_authenticated(self):
-        self.client.login(username='api-user', password='password123')
+    def test_duplicate_suite_copies_test_cases_with_token(self):
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.post(url, {'new_name': 'Suite1 Copy'})
 
@@ -78,6 +81,7 @@ class SuiteTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_upload_multiple_test_cases_rejects_non_post(self):
+        self.client.login(username='api-user', password='password123')
         url = reverse('testportal_api:upload_test_cases')
         response = self.client.get(url, format='json')
 

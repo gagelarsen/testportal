@@ -4,15 +4,30 @@ import xml.etree.ElementTree as ET
 from django.http import JsonResponse
 from django.db import DatabaseError, IntegrityError
 
+import django_filters
 from rest_framework import generics
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestResult, TestCase, Suite
+from testportal_api.filters import StrictFilterBackend
 from testportal_api.serializers import TestResultSerializer
+
+
+class TestResultFilter(django_filters.FilterSet):
+    suite = django_filters.CharFilter(field_name='test_case__suite__name')
+
+    class Meta:
+        model = TestResult
+        fields = ['test_case', 'result_date', 'suite']
 
 
 class TestResultList(generics.ListCreateAPIView):
     queryset = TestResult.objects.all()
     serializer_class = TestResultSerializer
+    filter_backends = [StrictFilterBackend]
+    filterset_class = TestResultFilter
 
 
 class TestResultDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -20,6 +35,8 @@ class TestResultDetail(generics.RetrieveUpdateDestroyAPIView):
    serializer_class = TestResultSerializer
 
 
+@api_view(['POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def delete_test_results_for_date_and_suite(request, suite, month, day, year):
     try:
         suite = Suite.objects.get(name=suite)
@@ -42,15 +59,12 @@ def delete_test_results_for_date_and_suite(request, suite, month, day, year):
     }, status=201)
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@parser_classes([FormParser, MultiPartParser])
 def upload_test_results(request, pk):
-    if request.method != "POST":
-        return JsonResponse({"error": "Only POST is supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to upload test results."}, status=401)
-
     form_files = request.FILES
-    result_date = request.POST.get('upload-results-date', None)
+    result_date = request.data.get('upload-results-date', None)
 
     if len(form_files) == 0:
         return JsonResponse({"error": "File was not uploaded correctly... See system administrator."}, status=400)
@@ -199,10 +213,9 @@ def _parse_result_file(summary_file):
     return test_info
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def copy_result_to_latest(request, result_id):
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to copy test results."}, status=401)
-
     try:
         result = TestResult.objects.get(id=result_id)
     except TestResult.DoesNotExist:

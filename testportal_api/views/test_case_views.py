@@ -4,10 +4,18 @@ from django.db import DatabaseError, IntegrityError, transaction
 from django.http import JsonResponse
 from django.core import serializers
 from rest_framework import generics
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 
 from testportal.models import TestCategory, TestSubcategory, Suite, TestCase
 
 from testportal_api.serializers import TestCaseSerializer
+
+_CHOICE_VALUES = {
+    field: [value for value, _ in TestCase._meta.get_field(field).choices]
+    for field in ('status', 'test_type')
+}
 
 
 class TestCaseDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -15,14 +23,11 @@ class TestCaseDetail(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = TestCaseSerializer
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@parser_classes([FormParser, MultiPartParser])
 def upload_multiple_test_cases(request):
-    if request.method != "POST":
-        return JsonResponse({"error": "Only POST is supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to upload test cases."}, status=401)
-
-    json_text = request.POST.get('json', None)
+    json_text = request.data.get('json', None)
     if json_text is None:
         return JsonResponse({"error": "Missing required form field: json"}, status=400)
 
@@ -50,6 +55,12 @@ def upload_multiple_test_cases(request):
             return JsonResponse({
                 "error": f"Missing required fields at index {index}: {', '.join(missing)}"
             }, status=400)
+        # bulk_create skips model validation, and these values are shown on the suite pages.
+        for field, allowed in _CHOICE_VALUES.items():
+            if case[field] not in allowed:
+                return JsonResponse({
+                    "error": f"Invalid {field} at index {index}: {case[field]}. Use one of: {', '.join(allowed)}"
+                }, status=400)
 
     suite_names = {case['suite'] for case in cases_payload}
     category_names = {case['category'] for case in cases_payload}
@@ -112,13 +123,9 @@ def upload_multiple_test_cases(request):
     return JsonResponse({"instances": instances}, status=201)
 
 
+@api_view(['POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def delete_test_case(request, pk):
-    if request.method not in ["POST", "DELETE"]:
-        return JsonResponse({"error": "Only POST and DELETE are supported for this endpoint."}, status=405)
-
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication is required to delete a test case."}, status=401)
-
     try:
         test_case = TestCase.objects.get(id=pk)
     except TestCase.DoesNotExist:

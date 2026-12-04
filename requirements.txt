@@ -7,4 +7,5 @@ djangorestframework
 python-decouple
 psycopg2
 markdown
+nh3
 whitenoise

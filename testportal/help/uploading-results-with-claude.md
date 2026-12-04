@@ -30,7 +30,7 @@ In PowerShell:
 $env:TESTPORTAL_TOKEN = 'paste-your-key-here'
 ```
 
-The examples below are bash. Claude Code runs its commands in bash, which on Windows is Git Bash, so they work as written. Don't run them in PowerShell itself: there `$TESTPORTAL_TOKEN` is empty and the `\` line breaks fail.
+Run the examples below in bash (Git Bash on Windows). Don't run them in PowerShell: there `$TESTPORTAL_TOKEN` is empty and the `\` line breaks fail.
 
 Every request that changes data sends this header:
 

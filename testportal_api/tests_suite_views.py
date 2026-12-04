@@ -27,7 +27,7 @@ class DuplicateSuiteViewTests(APITestCase):
         cls.suite = Suite.objects.create(name='OriginalSuiteForDup', active=True)
 
     def test_get_returns_405(self):
-        """Line 22: non-POST method returns 405."""
+        """Non-POST method returns 405."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.get(url)
@@ -35,7 +35,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
     def test_post_with_empty_name_returns_400(self):
-        """Line 30: empty/blank new_name returns 400."""
+        """Empty/blank new_name returns 400."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.post(url, {'new_name': '   '})
@@ -43,7 +43,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_post_with_missing_name_returns_400(self):
-        """Line 30: missing new_name returns 400."""
+        """Missing new_name returns 400."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.post(url, {})
@@ -51,7 +51,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_post_with_nonexistent_suite_returns_404(self):
-        """Lines 34-35: Suite.DoesNotExist → 404."""
+        """Suite.DoesNotExist → 404."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': 999999})
         response = self.client.post(url, {'new_name': 'SomeNewName'})
@@ -59,7 +59,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_post_with_existing_name_returns_400(self):
-        """Line 38: Suite with new_name already exists → 400."""
+        """Suite with new_name already exists → 400."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         response = self.client.post(url, {'new_name': self.suite.name})
@@ -67,7 +67,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_post_integrity_error_returns_409(self):
-        """Lines 65-67: IntegrityError during transaction → 409."""
+        """IntegrityError during transaction → 409."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         with patch('testportal_api.views.suite_views.Suite.objects.create',
@@ -77,7 +77,7 @@ class DuplicateSuiteViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
 
     def test_post_database_error_returns_400(self):
-        """Lines 68-70: DatabaseError during transaction → 400."""
+        """DatabaseError during transaction → 400."""
         self.client.login(username='dup-suite-user', password='password123')
         url = reverse('testportal_api:duplicate_suite', kwargs={'suite_id': self.suite.id})
         with patch('testportal_api.views.suite_views.Suite.objects.create',

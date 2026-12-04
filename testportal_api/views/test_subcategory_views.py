@@ -1,12 +1,9 @@
-from rest_framework import generics
-
 from testportal.models import TestSubcategory
 
-from testportal_api.permissions import CategoryManagerOrReadOnly
 from testportal_api.serializers import TestSubcategorySerializer
+from testportal_api.views.test_category_views import ManagedCategoryDetail
 
 
-class TestSubcategoryDetail(generics.RetrieveDestroyAPIView):
+class TestSubcategoryDetail(ManagedCategoryDetail):
     queryset = TestSubcategory.objects.all()
     serializer_class = TestSubcategorySerializer
-    permission_classes = [CategoryManagerOrReadOnly]

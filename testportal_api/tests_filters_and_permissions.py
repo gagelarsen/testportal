@@ -190,6 +190,20 @@ class CategoryWritePermissionMixin:
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(self.model.objects.filter(id=self.row.id).exists())
 
+    def test_deleting_one_still_in_use_is_a_conflict(self):
+        references = {
+            'category': TestCategory.objects.create(category='Other Category'),
+            'subcategory': TestSubcategory.objects.create(subcategory='Other Subcategory'),
+            self.field: self.row,
+        }
+        _make_case(Suite.objects.create(name='InUseSuite', active=True), 'In Use Case', **references)
+        self.client.force_authenticate(user=self.manager)
+
+        response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(self.model.objects.filter(id=self.row.id).exists())
+
 
 class CategoryWritePermissionTests(CategoryWritePermissionMixin, APITestCase):
     model = TestCategory

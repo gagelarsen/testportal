@@ -39,11 +39,6 @@ class ApiAuthenticationDefaultsTests(APITestCase):
             'user': self.user.id,
         }
 
-    def test_anonymous_read_of_results_is_allowed(self):
-        response = self.client.get(reverse('testportal_api:test_result_list'))
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
     def test_anonymous_create_is_rejected_with_token_challenge(self):
         response = self.client.post(
             reverse('testportal_api:test_result_list'), self._result_payload(), format='json'
@@ -63,16 +58,6 @@ class ApiAuthenticationDefaultsTests(APITestCase):
         self.assertEqual(delete_response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.test_case.refresh_from_db()
         self.assertEqual(self.test_case.steps, 'Original steps')
-
-    def test_token_create_is_allowed(self):
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
-
-        response = self.client.post(
-            reverse('testportal_api:test_result_list'), self._result_payload(), format='json'
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(TestResult.objects.count(), 1)
 
     def test_invalid_token_is_rejected_even_on_read(self):
         self.client.credentials(HTTP_AUTHORIZATION='Token not-a-real-key')

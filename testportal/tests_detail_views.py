@@ -78,6 +78,24 @@ class DetailViewCoverageTests(TestCase):
         self.assertIn('active', list(response.context['status_counts_keys']))
         self.assertIn('pass', list(response.context['result_counts_keys']))
 
+    def test_chart_labels_cannot_end_their_script_string(self):
+        for status_value in ('a\\', '];alert(1)//'):
+            PortalTestCase.objects.create(
+                name=f'Label {status_value}', steps='Steps', suite=self.suite, category=self.category,
+                subcategory=self.subcategory, test_plan=self.plan, status=status_value, test_type='manual',
+            )
+        urls = [
+            reverse('testportal:suite_detail_view', kwargs={'name': self.suite.name}),
+            reverse('testportal:test_plan_detail_view', kwargs={'test_plan_id': self.plan.id}),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertNotContains(response, '"a\\",')
+                self.assertContains(response, '"a\\u005C",')
+                self.assertContains(response, '"]\\u003Balert(1)//",')
+
     def test_test_plan_detail_view_returns_404_for_missing_plan(self):
         url = reverse('testportal:test_plan_detail_view', kwargs={'test_plan_id': 999999})
 

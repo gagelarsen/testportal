@@ -121,6 +121,18 @@ class TestCaseViewFunctionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_upload_multiple_test_cases_rejects_values_outside_the_choices(self):
+        self.client.login(username='case-user', password='password123')
+        for field in ('status', 'test_type'):
+            with self.subTest(field=field):
+                payload = {'test_cases': [{**self._valid_case_payload(), field: 'a\\'}]}
+
+                response = self.client.post(reverse('testportal_api:upload_test_cases'), {'json': json.dumps(payload)})
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(f'Invalid {field} at index 0', response.json()['error'])
+        self.assertFalse(TestCase.objects.exists())
+
     def test_upload_multiple_test_cases_success_with_token(self):
         token = Token.objects.create(user=self.user)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')

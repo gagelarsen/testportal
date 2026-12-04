@@ -12,6 +12,11 @@ from testportal.models import TestCategory, TestSubcategory, Suite, TestCase
 
 from testportal_api.serializers import TestCaseSerializer
 
+_CHOICE_VALUES = {
+    field: [value for value, _ in TestCase._meta.get_field(field).choices]
+    for field in ('status', 'test_type')
+}
+
 
 class TestCaseDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = TestCase.objects.all()
@@ -50,6 +55,12 @@ def upload_multiple_test_cases(request):
             return JsonResponse({
                 "error": f"Missing required fields at index {index}: {', '.join(missing)}"
             }, status=400)
+        # bulk_create skips model validation, and these values are shown on the suite pages.
+        for field, allowed in _CHOICE_VALUES.items():
+            if case[field] not in allowed:
+                return JsonResponse({
+                    "error": f"Invalid {field} at index {index}: {case[field]}. Use one of: {', '.join(allowed)}"
+                }, status=400)
 
     suite_names = {case['suite'] for case in cases_payload}
     category_names = {case['category'] for case in cases_payload}

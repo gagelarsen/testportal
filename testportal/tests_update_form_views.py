@@ -1,6 +1,6 @@
 """
-Tests for the shared FormContextMixin used in all Update/Create form views.
-Each test exercises get_context_data (via GET) and get_success_url (via POST).
+Tests for the Update/Create form views and their shared ReturnToReferrerMixin.
+Each view gets a GET and a save; SuccessUrlSafetyTest covers where a save redirects.
 """
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -35,14 +35,6 @@ class ProductFormViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('suites', response.context)
         self.assertIn('referrer', response.context)
-
-    def test_post_with_referrer_redirects_to_referrer(self):
-        url = reverse('testportal:product_create')
-        data = {'name': 'NewFormProd', 'version': '2.0', 'referrer': '/suites/'}
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response['Location'], '/suites/')
 
     def test_post_without_referrer_redirects_to_slash(self):
         url = reverse('testportal:product_create')
@@ -84,24 +76,6 @@ class TestCaseFormViewTest(TestCase):
         self.assertIn('suites', response.context)
         self.assertIn('referrer', response.context)
 
-    def test_post_with_referrer_redirects_to_referrer(self):
-        url = reverse('testportal:test_case_create_view')
-        data = {
-            'name': 'Created Form TC',
-            'test_case_id': 'FORM-2',
-            'steps': 'Step 1\nStep 2',
-            'suite': self.suite.pk,
-            'category': self.category.pk,
-            'subcategory': self.subcategory.pk,
-            'status': 'active',
-            'test_type': 'manual',
-            'referrer': '/suites/',
-        }
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response['Location'], '/suites/')
-
     def test_post_without_referrer_redirects_to_slash(self):
         url = reverse('testportal:test_case_create_view')
         data = {
@@ -139,14 +113,6 @@ class TestPlanFormViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('suites', response.context)
         self.assertIn('referrer', response.context)
-
-    def test_post_with_referrer_redirects_to_referrer(self):
-        url = reverse('testportal:test_plan_create')
-        data = {'name': 'Created Form Plan', 'suite': self.suite.pk, 'referrer': '/suites/'}
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response['Location'], '/suites/')
 
     def test_post_without_referrer_redirects_to_slash(self):
         url = reverse('testportal:test_plan_create')
@@ -194,20 +160,6 @@ class TestResultFormViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('suites', response.context)
         self.assertIn('referrer', response.context)
-
-    def test_post_with_referrer_redirects_to_referrer(self):
-        url = reverse('testportal:test_result_create')
-        data = {
-            'result': 'pass',
-            'user': self.user.pk,
-            'test_case': self.tc.pk,
-            'result_date': '2026-02-01',
-            'referrer': '/suites/',
-        }
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response['Location'], '/suites/')
 
     def test_post_without_referrer_redirects_to_slash(self):
         url = reverse('testportal:test_result_create')

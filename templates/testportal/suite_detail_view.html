@@ -283,22 +283,22 @@ function buildDonut(values, labels, colors) {
 }
 
 var typeValues = [{% for v in type_counts_values %}{{ v }},{% endfor %}];
-var typeLabels = [{% for k in type_counts_keys %}"{{ k }}",{% endfor %}];
+var typeLabels = [{% for k in type_counts_keys %}"{{ k|escapejs }}",{% endfor %}];
 var typeTrace = buildDonut(typeValues, typeLabels, ['#4f46e5', '#06b6d4', '#10b981', '#64748b']);
 Plotly.newPlot('suite-data-type-display-div', [typeTrace], plotLayout, plotConfig);
 
 var statusValues = [{% for v in status_counts_values %}{{ v }},{% endfor %}];
-var statusLabels = [{% for k in status_counts_keys %}"{{ k }}",{% endfor %}];
+var statusLabels = [{% for k in status_counts_keys %}"{{ k|escapejs }}",{% endfor %}];
 var statusTrace = buildDonut(statusValues, statusLabels, ['#22c55e', '#f59e0b', '#ef4444', '#f97316', '#0ea5e9', '#8b5cf6']);
 Plotly.newPlot('suite-data-status-display-div', [statusTrace], plotLayout, plotConfig);
 
 var resultValues = [{% for v in result_counts_values %}{{ v }},{% endfor %}];
-var resultLabels = [{% for k in result_counts_keys %}"{{ k }}",{% endfor %}];
+var resultLabels = [{% for k in result_counts_keys %}"{{ k|escapejs }}",{% endfor %}];
 var resultTrace = buildDonut(resultValues, resultLabels, ['#22c55e', '#ef4444', '#facc15', '#a855f7', '#64748b', '#f59e0b', '#a8a29e']);
 Plotly.newPlot('suite-data-result-display-div', [resultTrace], plotLayout, plotConfig);
 
 var categoryValues = [{% for v in category_counts_values %}{{ v }},{% endfor %}];
-var categoryLabels = [{% for k in category_counts_keys %}"{{ k }}",{% endfor %}];
+var categoryLabels = [{% for k in category_counts_keys %}"{{ k|escapejs }}",{% endfor %}];
 var categoryTrace = buildDonut(categoryValues, categoryLabels, ['#6366f1', '#0891b2', '#0ea5e9', '#10b981', '#f59e0b', '#f97316', '#64748b']);
 Plotly.newPlot('suite-data-category-display-div', [categoryTrace], plotLayout, plotConfig);
 

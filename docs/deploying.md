@@ -18,7 +18,7 @@ Set these in the server's environment (or the `.env` file next to `docker-compos
 | `CORS_ALLOWED_ORIGINS` | Only origins that need browser access to the API | Leave `CORS_ALLOW_CREDENTIALS` unset. |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | The PostgreSQL connection | Unchanged by recent work. |
 
-Server errors are written to the container's stderr. Read them with `docker logs <container>`.
+Server errors are written to the container's stderr. Read them with `docker logs <container>`. A request whose host isn't in `ALLOWED_HOSTS` gets 400 and an `Invalid HTTP_HOST header` line there.
 
 ## Before restarting
 

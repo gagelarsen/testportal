@@ -10,7 +10,7 @@ Anyone can read TestPortal. Creating, changing or deleting anything needs your p
 2. Open **API token** in the sidebar ({{BASE_URL}}/api-token/).
 3. Choose **Create token** and copy the key.
 
-Your token acts as you. Every result written with it is recorded under your name.
+Your token acts as you. Results created with it are recorded under your name unless the request names a colleague (section 4).
 
 ## 2. Keep the token secret
 
@@ -18,13 +18,19 @@ Your token acts as you. Every result written with it is recorded under your name
 - Never paste it into a chat with Claude, a commit, a ticket or a shared document.
 - If it leaks, open the API token page and choose **Regenerate token**. The old key stops working at once.
 
-Set the variable in the terminal Claude runs commands in:
+Set the variable in the terminal before you start Claude, so every command Claude runs can read it. In bash or Git Bash:
 
 ```bash
 export TESTPORTAL_TOKEN='paste-your-key-here'
 ```
 
-On Windows PowerShell, use `$env:TESTPORTAL_TOKEN = 'paste-your-key-here'`, and call `curl.exe` instead of `curl`.
+In PowerShell:
+
+```powershell
+$env:TESTPORTAL_TOKEN = 'paste-your-key-here'
+```
+
+The examples below are bash. Claude Code runs its commands in bash, which on Windows is Git Bash, so they work as written. Don't run them in PowerShell itself: there `$TESTPORTAL_TOKEN` is empty and the `\` line breaks fail.
 
 Every request that changes data sends this header:
 
@@ -34,7 +40,7 @@ Authorization: Token $TESTPORTAL_TOKEN
 
 ## 3. Find what you need
 
-Find a suite by name. The response includes the suite's test cases with their ids:
+Find a suite by name. The response's `test_cases` lists the ids of the suite's test cases. Open `{{BASE_URL}}/api/test-cases/<id>/` to see a test case's name and `test_case_id`.
 
 ```bash
 curl -s "{{BASE_URL}}/api/suites/?name=SMS-Dev"
@@ -54,9 +60,11 @@ curl -s "{{BASE_URL}}/api/test-results/?suite=SMS-Dev&result_date=2026-12-03"
 
 Only `test_case`, `result_date` and `suite` filter results, and only `name` filters suites. Any other query parameter, a filter sent twice, or a filter sent with an empty value gets 400 with a message naming it. Fix the request rather than dropping the filter.
 
+A filter that matches nothing returns an empty list `[]`, not 404. If you expected rows, check the suite name or date. A `test_case` id that doesn't exist gets 400.
+
 ## 4. Record a result
 
-Create a result. Always send `result_date`. Leave `user` out to record the result under your name, or send another user's id to record it for them.
+Create a result. Always send `result_date`. Leave `user` out to record the result under your name, or send a colleague's user id to record it for them. Their id is the `user` value on any result they recorded.
 
 ```bash
 curl -s -X POST "{{BASE_URL}}/api/test-results/" \
@@ -110,7 +118,7 @@ curl -s -X POST "{{BASE_URL}}/api/copy-result-to-latest/987/" \
 - **400 Bad Request:** a value is missing or invalid. The response body says which. Fix the request and retry.
 - **401 Unauthorized:** the token is missing, mistyped or regenerated. Check `TESTPORTAL_TOKEN`, or get the current key from the API token page.
 - **403 Forbidden:** your account isn't allowed to do this, such as changing categories. Ask a TestPortal admin.
-- **404 Not Found:** the id or name doesn't exist. Look it up again (section 3).
+- **404 Not Found:** nothing has the id in the URL path. Look it up again (section 3).
 - **405 Method Not Allowed:** wrong HTTP method, such as GET on an endpoint that only takes POST. Use the method shown above.
 - **415 Unsupported Media Type:** the endpoint takes form fields or a file, not a JSON body. Send the fields with `-F` as shown above.
 - **409 Conflict:** a results file upload would duplicate results that already exist for that date. Update those results instead, or ask the tester whether to delete that day's results first.

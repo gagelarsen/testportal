@@ -196,7 +196,8 @@ REST_FRAMEWORK = {
 }
 
 # With DEBUG off, Django sends request errors only to mail_admins, and no
-# email is configured. Send them to stderr so they reach the container logs.
+# email is configured. Send them to stderr so they reach the container logs,
+# along with security errors such as a Host header missing from ALLOWED_HOSTS.
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -207,6 +208,11 @@ LOGGING = {
     },
     'loggers': {
         'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'django.security': {
             'handlers': ['console'],
             'level': 'ERROR',
             'propagate': False,
